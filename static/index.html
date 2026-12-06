@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DroidVitals — Android Telemetry & ADB Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="status-dot" id="statusDot"></span>
+      <h1>DroidVitals</h1>
+      <span class="badge" id="chargeBadge">Idle</span>
+    </div>
+    <div class="controls">
+      <select id="deviceSelect" aria-label="Select device"></select>
+      <button id="wirelessBtn">Enable Wireless</button>
+      <input id="connectIp" type="text" placeholder="Device IP:5555" />
+      <button id="connectBtn">Connect</button>
+      <button id="themeBtn" title="Toggle Light / Dark Mode">Light Mode</button>
+      <button id="openMapBtn" class="primary">Open Map</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="cards">
+      <div class="card">
+        <div class="label">Charging Power</div>
+        <div class="value" id="wattsVal">-- W</div>
+        <div class="sub" id="chargeSub">-- mA · -- mV</div>
+      </div>
+      <div class="card">
+        <div class="label">Battery Level</div>
+        <div class="value" id="levelVal">--%</div>
+        <div class="sub" id="cyclesVal">Cycles: --</div>
+      </div>
+      <div class="card">
+        <div class="label">Battery Temp</div>
+        <div class="value" id="battTempVal">-- °C</div>
+        <div class="sub" id="modelVal">No Device Connected</div>
+      </div>
+      <div class="card">
+        <div class="label">SoC / CPU Temp</div>
+        <div class="value" id="cpuTempVal">-- °C</div>
+        <div class="sub" id="ipVal">IP: Unavailable · RAM: --</div>
+      </div>
+    </section>
+
+    <section class="mid-row">
+      <div class="chart-panel">
+        <div class="panel-head">
+          <strong>Live Power &amp; Thermal Graph</strong>
+          <span class="muted">Cyan: Watts · Amber: Battery °C · Violet: CPU °C</span>
+        </div>
+        <canvas id="vitalsChart" height="110"></canvas>
+      </div>
+      <div class="apps-panel">
+        <div class="panel-head">
+          <strong>App Manager</strong>
+          <button id="loadAppsBtn">Load Apps</button>
+        </div>
+        <div class="app-controls">
+          <select id="appSelect"><option value="">Click Load Apps...</option></select>
+          <button id="launchAppBtn" class="primary">Launch</button>
+          <button id="stopAppBtn" class="danger">Force Stop</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="console-panel">
+      <div class="console-header">
+        <strong>ADB Shell & Diagnostics</strong>
+        <div class="quick-cmds">
+          <button class="qcmd" data-cmd="dumpsys battery">dumpsys battery</button>
+          <button class="qcmd" data-cmd="for z in /sys/class/thermal/thermal_zone*; do echo $(cat $z/type 2>/dev/null): $(cat $z/temp 2>/dev/null); done">thermal zones</button>
+          <button class="qcmd" data-cmd="top -n 1 -b | head -n 18">top processes</button>
+          <button class="qcmd" data-cmd="ip addr show wlan0">wlan0 ip</button>
+          <button class="qcmd" data-cmd="df -h /data">storage</button>
+          <button class="qcmd" data-cmd="logcat -d -t 60">logcat</button>
+          <button id="screenshotBtn">Screenshot</button>
+          <button id="rebootBtn" class="danger">Reboot</button>
+        </div>
+      </div>
+      <pre id="consoleOut" class="console-out">Ready. Select a device and run any ADB shell command.</pre>
+      <form id="aiForm" class="shell-input ai-bar">
+        <span class="prompt ai-prompt">Gemini Agent &gt;</span>
+        <input id="geminiKey" type="password" placeholder="Gemini API Key" style="max-width: 190px;" />
+        <input id="aiPrompt" type="text" placeholder="e.g. open chrome, or open youtube and raise volume" autocomplete="off" />
+        <button type="submit" class="primary">Ask AI</button>
+      </form>
+      <form id="shellForm" class="shell-input">
+        <span class="prompt">adb shell $</span>
+        <input id="shellCmd" type="text" placeholder="e.g. getprop ro.product.model" autocomplete="off" />
+        <button type="submit" class="primary">Run</button>
+      </form>
+    </section>
+  </main>
+
+  <div id="mapModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <strong>Device Location</strong>
+          <span id="locMeta" class="muted">Awaiting GPS telemetry on /api/location</span>
+        </div>
+        <div class="modal-actions">
+          <button id="refreshLocBtn" class="primary">Locate</button>
+          <button id="closeMapBtn">Close</button>
+        </div>
+      </div>
+      <div id="map"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
