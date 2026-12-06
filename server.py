@@ -255,8 +255,9 @@ def exec_ai_tool(name, args, serial):
     return {"error": f"Unknown tool: {name}"}
 
 
-def run_gemini_agent(prompt, api_key, serial):
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={urllib.parse.quote(api_key)}"
+def run_gemini_agent(prompt, api_key, serial, model=None):
+    model = model or os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={urllib.parse.quote(api_key)}"
     contents = [{"role": "user", "parts": [{"text": prompt}]}]
     steps = []
     sys_inst = {
